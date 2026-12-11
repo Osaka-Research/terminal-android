@@ -11,9 +11,14 @@ import android.content.res.Resources;
 import android.os.Build;
 import android.os.IBinder;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import android.view.LayoutInflater;
 import android.view.View;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import com.termux.shared.data.IntentUtils;
 import com.termux.shared.logger.Logger;
@@ -29,7 +34,8 @@ public class TermuxFloatService extends Service {
 
     private TermuxFloatView mFloatingWindow;
 
-    private TermuxSession mSession;
+    private final List<TermuxSession> mSessions = new ArrayList<>();
+    private int mCurrentSessionIndex = -1;
 
     private boolean mVisibleWindow = true;
 
@@ -106,8 +112,17 @@ public class TermuxFloatService extends Service {
 
     /** Process action to stop service. */
     private void actionStopService() {
-        if (mSession != null)
-            mSession.killIfExecuting(this, false);
+        List<TermuxSession> sessionsToKill;
+        synchronized (this) {
+            sessionsToKill = new ArrayList<>(mSessions);
+            mSessions.clear();
+            mCurrentSessionIndex = -1;
+        }
+        for (TermuxSession session : sessionsToKill) {
+            if (session != null) {
+                session.killIfExecuting(this, false);
+            }
+        }
         requestStopService();
     }
 
@@ -182,11 +197,9 @@ public class TermuxFloatService extends Service {
 
         mFloatingWindow.initFloatView(this);
 
-        mSession = createTermuxSession(
-                new ExecutionCommand(0, null, null, null, mFloatingWindow.getProperties().getDefaultWorkingDirectory(), ExecutionCommand.Runner.TERMINAL_SESSION.getName(), false), null);
-        if (mSession == null)
+        TermuxSession initialSession = addNewSession();
+        if (initialSession == null)
             return false;
-        mFloatingWindow.getTerminalView().attachSession(mSession.getTerminalSession());
 
         try {
             mFloatingWindow.launchFloatingWindow();
@@ -244,12 +257,146 @@ public class TermuxFloatService extends Service {
         return newTermuxSession;
     }
 
-    public TermuxSession getTermuxSession() {
-        return mSession;
+    /** Create and switch to a new tab session. */
+    @Nullable
+    public synchronized TermuxSession addNewSession() {
+        if (mFloatingWindow == null) return null;
+
+        String workingDirectory = mFloatingWindow.getProperties().getDefaultWorkingDirectory();
+        TermuxSession currentSession = getTermuxSession();
+        if (currentSession != null) {
+            String currentCwd = currentSession.getTerminalSession().getCwd();
+            if (currentCwd != null && !currentCwd.isEmpty()) {
+                workingDirectory = currentCwd;
+            }
+        }
+
+        TermuxSession newSession = createTermuxSession(
+                new ExecutionCommand(0, null, null, null, workingDirectory, ExecutionCommand.Runner.TERMINAL_SESSION.getName(), false), null);
+        if (newSession == null)
+            return null;
+
+        mSessions.add(newSession);
+        switchToSession(mSessions.size() - 1);
+        return newSession;
     }
 
-    public TerminalSession getCurrentSession() {
-        return mSession != null ? mSession.getTerminalSession() : null;
+    /** Switch active tab to the given index. */
+    public synchronized void switchToSession(int index) {
+        if (index < 0 || index >= mSessions.size()) return;
+        mCurrentSessionIndex = index;
+
+        if (mFloatingWindow != null) {
+            TerminalSession terminalSession = mSessions.get(index).getTerminalSession();
+            mFloatingWindow.getTerminalView().attachSession(terminalSession);
+            mFloatingWindow.getTerminalView().onScreenUpdated();
+            if (mFloatingWindow.getTermuxFloatSessionClient() != null) {
+                mFloatingWindow.getTermuxFloatSessionClient().updateBackgroundColor();
+            }
+            mFloatingWindow.updateTabs();
+        }
+    }
+
+    /** Switch to the next tab (wrapping around). */
+    public synchronized void switchToNextSession() {
+        if (mSessions.size() <= 1) return;
+        switchToSession((mCurrentSessionIndex + 1) % mSessions.size());
+    }
+
+    /** Switch to the previous tab (wrapping around). */
+    public synchronized void switchToPreviousSession() {
+        if (mSessions.size() <= 1) return;
+        switchToSession((mCurrentSessionIndex - 1 + mSessions.size()) % mSessions.size());
+    }
+
+    /** Close the tab at the given index, killing its process if still running. */
+    public void closeSession(int index) {
+        TermuxSession removed;
+        synchronized (this) {
+            if (index < 0 || index >= mSessions.size()) return;
+            removed = removeSessionAtLocked(index);
+        }
+        if (removed != null) {
+            removed.killIfExecuting(this, false);
+        }
+        if (getSessionsCount() == 0) {
+            requestStopService();
+        }
+    }
+
+    /** Handle a terminal session finishing on its own (e.g. user typed exit). */
+    public void onSessionFinished(@NonNull TerminalSession finishedSession) {
+        boolean shouldStop = false;
+        synchronized (this) {
+            int index = indexOfSessionLocked(finishedSession);
+            if (index < 0) return;
+            removeSessionAtLocked(index);
+            if (mSessions.isEmpty()) {
+                shouldStop = true;
+            }
+        }
+        if (shouldStop) {
+            requestStopService();
+        }
+    }
+
+    private int indexOfSessionLocked(@NonNull TerminalSession terminalSession) {
+        for (int i = 0; i < mSessions.size(); i++) {
+            if (mSessions.get(i).getTerminalSession() == terminalSession) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private TermuxSession removeSessionAtLocked(int index) {
+        TermuxSession removed = mSessions.remove(index);
+        if (mSessions.isEmpty()) {
+            mCurrentSessionIndex = -1;
+            if (mFloatingWindow != null) {
+                mFloatingWindow.updateTabs();
+            }
+            return removed;
+        }
+
+        if (index < mCurrentSessionIndex) {
+            mCurrentSessionIndex--;
+            if (mFloatingWindow != null) {
+                mFloatingWindow.updateTabs();
+            }
+        } else if (index == mCurrentSessionIndex) {
+            int nextIndex = Math.min(index, mSessions.size() - 1);
+            switchToSession(nextIndex);
+        } else {
+            if (mFloatingWindow != null) {
+                mFloatingWindow.updateTabs();
+            }
+        }
+        return removed;
+    }
+
+    public synchronized List<TermuxSession> getSessions() {
+        return Collections.unmodifiableList(new ArrayList<>(mSessions));
+    }
+
+    public synchronized int getSessionsCount() {
+        return mSessions.size();
+    }
+
+    public synchronized int getCurrentSessionIndex() {
+        return mCurrentSessionIndex;
+    }
+
+    public synchronized TermuxSession getTermuxSession() {
+        if (mCurrentSessionIndex >= 0 && mCurrentSessionIndex < mSessions.size()) {
+            return mSessions.get(mCurrentSessionIndex);
+        }
+        return null;
+    }
+
+    public synchronized TerminalSession getCurrentSession() {
+        TermuxSession session = getTermuxSession();
+        return session != null ? session.getTerminalSession() : null;
     }
 
 }

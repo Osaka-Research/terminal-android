@@ -8,9 +8,12 @@ import android.media.AudioAttributes;
 import android.media.SoundPool;
 import android.text.TextUtils;
 
+import androidx.annotation.NonNull;
+
 import com.termux.shared.logger.Logger;
 import com.termux.shared.termux.TermuxConstants;
 import com.termux.shared.termux.settings.properties.TermuxPropertyConstants;
+import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.shared.termux.terminal.TermuxTerminalSessionClientBase;
 import com.termux.shared.termux.terminal.io.BellHandler;
 import com.termux.terminal.TerminalColors;
@@ -71,13 +74,19 @@ public class TermuxFloatSessionClient extends TermuxTerminalSessionClientBase {
     @Override
     public void onTextChanged(TerminalSession changedSession) {
         if (!mView.isVisible()) return;
+        if (changedSession != mService.getCurrentSession()) return;
 
         mView.getTerminalView().onScreenUpdated();
     }
 
     @Override
+    public void onTitleChanged(@NonNull TerminalSession updatedSession) {
+        mView.updateTabs();
+    }
+
+    @Override
     public void onSessionFinished(TerminalSession finishedSession) {
-        mService.requestStopService();
+        mService.onSessionFinished(finishedSession);
     }
 
     @Override
@@ -116,7 +125,9 @@ public class TermuxFloatSessionClient extends TermuxTerminalSessionClientBase {
 
     @Override
     public void onColorsChanged(TerminalSession changedSession) {
-        updateBackgroundColor();
+        if (changedSession == mService.getCurrentSession()) {
+            updateBackgroundColor();
+        }
     }
 
 
@@ -165,9 +176,11 @@ public class TermuxFloatSessionClient extends TermuxTerminalSessionClientBase {
             }
 
             TerminalColors.COLOR_SCHEME.updateWith(props);
-            TerminalSession session = mService.getCurrentSession();
-            if (session != null && session.getEmulator() != null) {
-                session.getEmulator().mColors.reset();
+            for (TermuxSession termuxSession : mService.getSessions()) {
+                TerminalSession session = termuxSession.getTerminalSession();
+                if (session != null && session.getEmulator() != null) {
+                    session.getEmulator().mColors.reset();
+                }
             }
 
             updateBackgroundColor();

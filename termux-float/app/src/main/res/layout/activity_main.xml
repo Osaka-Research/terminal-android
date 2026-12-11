@@ -11,28 +11,52 @@
         android:id="@+id/window_controls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:background="#ff333333">
         <Button
             android:id="@+id/minimize_button"
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:background="@drawable/ic_minimize_icon"
+            android:contentDescription="@string/minimize_window"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="4dp"
             android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp" />
-        <Space
+            android:layout_marginEnd="6dp" />
+        <HorizontalScrollView
+            android:id="@+id/tab_scroll_view"
             android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:scrollbars="none"
+            android:fadingEdgeLength="12dp"
+            android:requiresFadingEdge="horizontal">
+            <LinearLayout
+                android:id="@+id/tab_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+        <Button
+            android:id="@+id/new_tab_button"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:background="@drawable/ic_add_tab_icon"
+            android:contentDescription="@string/new_tab"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="4dp" />
         <Button
             android:id="@+id/exit_button"
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:background="@drawable/ic_exit_icon"
+            android:contentDescription="@string/exit_window"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="4dp"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="4dp"
             android:layout_marginEnd="8dp"/>
     </LinearLayout>
 

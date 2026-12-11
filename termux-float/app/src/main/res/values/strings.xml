@@ -17,4 +17,9 @@
     <string name="notification_action_exit">Exit</string>
     <string name="notification_message_visible">Touch to hide window.</string>
     <string name="notification_message_hidden">Touch to show window.</string>
+
+    <string name="new_tab">New tab</string>
+    <string name="close_tab">Close tab</string>
+    <string name="minimize_window">Minimize window</string>
+    <string name="exit_window">Exit window</string>
 </resources>

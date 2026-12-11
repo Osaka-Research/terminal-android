@@ -100,7 +100,13 @@ public class TermuxFloatViewClient extends TermuxTerminalViewClientBase {
             int unicodeChar = e.getUnicodeChar(0);
 
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN || unicodeChar == 'n'/* next */) {
-                // TODO: Toggle minimized or not.
+                if (mView.getService() != null) mView.getService().switchToNextSession();
+            } else if (keyCode == KeyEvent.KEYCODE_DPAD_UP || unicodeChar == 'p'/* previous */) {
+                if (mView.getService() != null) mView.getService().switchToPreviousSession();
+            } else if (unicodeChar == 'c'/* create */) {
+                if (mView.getService() != null) mView.getService().addNewSession();
+            } else if (unicodeChar >= '1' && unicodeChar <= '9') {
+                if (mView.getService() != null) mView.getService().switchToSession(unicodeChar - '1');
             } else if (unicodeChar == 'f'/* full screen */) {
                 // TODO: Toggle full screen.
             } else if (unicodeChar == 'k'/* keyboard */) {

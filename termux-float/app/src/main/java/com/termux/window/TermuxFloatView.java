@@ -6,7 +6,9 @@ import android.content.Intent;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.os.Build;
+import android.text.TextUtils;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
@@ -15,12 +17,18 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import com.termux.shared.logger.Logger;
 import com.termux.shared.termux.TermuxConstants;
 import com.termux.shared.termux.settings.preferences.TermuxFloatAppSharedPreferences;
+import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.shared.view.KeyboardUtils;
+import com.termux.shared.view.ViewUtils;
+
+import java.util.List;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
 import com.termux.view.TerminalView;
@@ -38,8 +46,12 @@ public class TermuxFloatView extends LinearLayout {
     final WindowManager.LayoutParams layoutParams = new WindowManager.LayoutParams();
     WindowManager mWindowManager;
 
+    private TermuxFloatService mService;
+
     private TerminalView mTerminalView;
     ViewGroup mWindowControls;
+    private HorizontalScrollView mTabScrollView;
+    private LinearLayout mTabContainer;
     FloatingBubbleManager mFloatingBubbleManager;
 
     /**
@@ -124,6 +136,8 @@ public class TermuxFloatView extends LinearLayout {
     public void initFloatView(TermuxFloatService service) {
         Logger.logDebug(LOG_TAG, "initFloatView");
 
+        mService = service;
+
         // Load termux shared properties
         mProperties = new TermuxFloatAppSharedProperties(getContext());
 
@@ -149,11 +163,103 @@ public class TermuxFloatView extends LinearLayout {
         mWindowControls = findViewById(R.id.window_controls);
         mWindowControls.setOnClickListener(v -> changeFocus(true));
 
+        mTabScrollView = findViewById(R.id.tab_scroll_view);
+        mTabContainer = findViewById(R.id.tab_container);
+
         Button minimizeButton = findViewById(R.id.minimize_button);
         minimizeButton.setOnClickListener(v -> mFloatingBubbleManager.toggleBubble());
 
+        Button newTabButton = findViewById(R.id.new_tab_button);
+        newTabButton.setOnClickListener(v -> {
+            if (mService != null) {
+                mService.addNewSession();
+            }
+        });
+
         Button exitButton = findViewById(R.id.exit_button);
         exitButton.setOnClickListener(v -> exit());
+    }
+
+    /** Rebuild the tab strip to reflect current sessions and active tab. */
+    public void updateTabs() {
+        if (mTabContainer == null || mService == null) return;
+
+        List<TermuxSession> sessions = mService.getSessions();
+        int activeIndex = mService.getCurrentSessionIndex();
+
+        mTabContainer.removeAllViews();
+
+        Context ctx = getContext();
+        int padH = (int) ViewUtils.dpToPx(ctx, 6);
+        int padV = (int) ViewUtils.dpToPx(ctx, 2);
+        int tabMarginEnd = (int) ViewUtils.dpToPx(ctx, 4);
+        int closePadStart = (int) ViewUtils.dpToPx(ctx, 5);
+        int maxLabelWidth = (int) ViewUtils.dpToPx(ctx, 110);
+
+        View activeTabView = null;
+
+        for (int i = 0; i < sessions.size(); i++) {
+            final int index = i;
+            boolean isActive = (i == activeIndex);
+            TerminalSession terminalSession = sessions.get(i).getTerminalSession();
+
+            LinearLayout tabView = new LinearLayout(ctx);
+            tabView.setOrientation(LinearLayout.HORIZONTAL);
+            tabView.setGravity(Gravity.CENTER_VERTICAL);
+            tabView.setPadding(padH, padV, padH, padV);
+            tabView.setBackgroundResource(isActive ? R.drawable.tab_background_active : R.drawable.tab_background_inactive);
+
+            LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tabParams.setMarginEnd(tabMarginEnd);
+            tabView.setLayoutParams(tabParams);
+
+            String title = terminalSession != null ? terminalSession.getTitle() : null;
+            String labelText = (title != null && !title.trim().isEmpty())
+                    ? (i + 1) + ": " + title.trim()
+                    : String.valueOf(i + 1);
+
+            TextView labelView = new TextView(ctx);
+            labelView.setText(labelText);
+            labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            labelView.setTextColor(isActive ? 0xFFFFFFFF : 0xFFBBBBBB);
+            labelView.setSingleLine(true);
+            labelView.setEllipsize(TextUtils.TruncateAt.END);
+            labelView.setMaxWidth(maxLabelWidth);
+            tabView.addView(labelView);
+
+            TextView closeView = new TextView(ctx);
+            closeView.setText("\u00D7");
+            closeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            closeView.setTextColor(isActive ? 0xFFCCCCCC : 0xFF888888);
+            closeView.setPadding(closePadStart, 0, 0, 0);
+            closeView.setContentDescription(ctx.getString(R.string.close_tab));
+            closeView.setOnClickListener(v -> {
+                if (mService != null) {
+                    mService.closeSession(index);
+                }
+            });
+            tabView.addView(closeView);
+
+            tabView.setOnClickListener(v -> {
+                if (mService != null) {
+                    mService.switchToSession(index);
+                }
+            });
+
+            mTabContainer.addView(tabView);
+            if (isActive) {
+                activeTabView = tabView;
+            }
+        }
+
+        if (activeTabView != null && mTabScrollView != null) {
+            final View targetTab = activeTabView;
+            mTabScrollView.post(() -> {
+                int scrollX = targetTab.getLeft() - (mTabScrollView.getWidth() - targetTab.getWidth()) / 2;
+                mTabScrollView.smoothScrollTo(Math.max(0, scrollX), 0);
+            });
+        }
     }
 
     @Override
@@ -332,6 +438,10 @@ public class TermuxFloatView extends LinearLayout {
 
     public boolean isVisible() {
         return isAttachedToWindow() && isShown();
+    }
+
+    public TermuxFloatService getService() {
+        return mService;
     }
 
     public TerminalView getTerminalView() {

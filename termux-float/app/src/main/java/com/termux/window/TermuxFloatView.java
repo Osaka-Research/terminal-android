@@ -82,8 +82,6 @@ public class TermuxFloatView extends LinearLayout {
     int initialY;
     float initialTouchX;
     float initialTouchY;
-    private float lastTouchRawX;
-    private float lastTouchRawY;
 
     boolean isInLongPressState;
 
@@ -165,10 +163,6 @@ public class TermuxFloatView extends LinearLayout {
     private void initWindowControls() {
         mWindowControls = findViewById(R.id.window_controls);
         mWindowControls.setOnClickListener(v -> changeFocus(true));
-        mWindowControls.setOnLongClickListener(v -> {
-            startWindowMoveResizeFromView(v);
-            return true;
-        });
 
         mSelectionControls = findViewById(R.id.selection_controls);
         View copyButton = findViewById(R.id.copy_button);
@@ -202,10 +196,6 @@ public class TermuxFloatView extends LinearLayout {
 
         Button minimizeButton = findViewById(R.id.minimize_button);
         minimizeButton.setOnClickListener(v -> mFloatingBubbleManager.toggleBubble());
-        minimizeButton.setOnLongClickListener(v -> {
-            startWindowMoveResizeFromView(v);
-            return true;
-        });
 
         Button newTabButton = findViewById(R.id.new_tab_button);
         newTabButton.setOnClickListener(v -> {
@@ -216,15 +206,6 @@ public class TermuxFloatView extends LinearLayout {
 
         Button exitButton = findViewById(R.id.exit_button);
         exitButton.setOnClickListener(v -> exit());
-    }
-
-    private void startWindowMoveResizeFromView(View v) {
-        updateLongPressMode(true);
-        getLocationOnScreen(location);
-        initialX = location[0];
-        initialY = location[1];
-        initialTouchX = lastTouchRawX;
-        initialTouchY = lastTouchRawY;
     }
 
     public void setSelectionMode(boolean selecting) {
@@ -376,10 +357,6 @@ public class TermuxFloatView extends LinearLayout {
         int y = location[1];
         float touchX = event.getRawX();
         float touchY = event.getRawY();
-        if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            lastTouchRawX = touchX;
-            lastTouchRawY = touchY;
-        }
 
         if (didClickInsideWindowControls(touchX, touchY)) {
             // avoid unintended focus event if we are tapping on our window controls

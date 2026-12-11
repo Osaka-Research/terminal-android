@@ -98,6 +98,20 @@ public class TermuxFloatViewClient extends TermuxTerminalViewClientBase {
     public boolean onKeyDown(int keyCode, KeyEvent e, TerminalSession session) {
         if (handleVirtualKeys(keyCode, e, true)) return true;
 
+        if ((e.isCtrlPressed() || mVirtualControlKeyDown) && !e.isAltPressed()) {
+            if (keyCode == KeyEvent.KEYCODE_V) {
+                mTermuxFloatSessionClient.onPasteTextFromClipboard(session);
+                return true;
+            } else if (keyCode == KeyEvent.KEYCODE_C && mView.getTerminalView().isSelectingText()) {
+                String selectedText = mView.getTerminalView().getSelectedText();
+                if (selectedText != null) {
+                    mTermuxFloatSessionClient.onCopyTextToClipboard(session, selectedText);
+                }
+                mView.getTerminalView().stopTextSelectionMode();
+                return true;
+            }
+        }
+
         if (!mView.getProperties().areHardwareKeyboardShortcutsDisabled() &&
                 e.isCtrlPressed() && e.isAltPressed()) {
             // Get the unmodified code point:
@@ -111,8 +125,6 @@ public class TermuxFloatViewClient extends TermuxTerminalViewClientBase {
                 if (mView.getService() != null) mView.getService().addNewSession();
             } else if (unicodeChar >= '1' && unicodeChar <= '9') {
                 if (mView.getService() != null) mView.getService().switchToSession(unicodeChar - '1');
-            } else if (unicodeChar == 'v'/* paste */) {
-                mTermuxFloatSessionClient.onPasteTextFromClipboard(session);
             } else if (unicodeChar == 'f'/* full screen */) {
                 // TODO: Toggle full screen.
             } else if (unicodeChar == 'k'/* keyboard */) {

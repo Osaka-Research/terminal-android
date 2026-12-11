@@ -54,6 +54,7 @@ public class TermuxFloatView extends LinearLayout {
     private HorizontalScrollView mTabScrollView;
     private LinearLayout mTabContainer;
     FloatingBubbleManager mFloatingBubbleManager;
+    private TermuxFloatVoiceController mVoiceController;
 
     /**
      *  The {@link TerminalViewClient} interface implementation to allow for communication between
@@ -196,6 +197,14 @@ public class TermuxFloatView extends LinearLayout {
 
         Button minimizeButton = findViewById(R.id.minimize_button);
         minimizeButton.setOnClickListener(v -> mFloatingBubbleManager.toggleBubble());
+
+        Button voiceButton = findViewById(R.id.voice_button);
+        mVoiceController = new TermuxFloatVoiceController(mService, this, voiceButton);
+        voiceButton.setOnClickListener(v -> {
+            if (mVoiceController != null) {
+                mVoiceController.toggle();
+            }
+        });
 
         Button newTabButton = findViewById(R.id.new_tab_button);
         newTabButton.setOnClickListener(v -> {
@@ -464,7 +473,23 @@ public class TermuxFloatView extends LinearLayout {
         setAlpha(newFocus ? ALPHA_FOCUS : ALPHA_NOT_FOCUS);
     }
 
+    public void startVoiceInput() {
+        if (mVoiceController != null) {
+            mVoiceController.startListening();
+        }
+    }
+
+    public void stopVoiceInput() {
+        if (mVoiceController != null) {
+            mVoiceController.stopListening();
+        }
+    }
+
     public void closeFloatingWindow() {
+        if (mVoiceController != null) {
+            mVoiceController.cleanup();
+            mVoiceController = null;
+        }
         if (getWindowToken() != null)
             mWindowManager.removeView(this);
 

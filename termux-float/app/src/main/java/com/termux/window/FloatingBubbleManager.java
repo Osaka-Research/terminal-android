@@ -78,6 +78,7 @@ public class FloatingBubbleManager {
 
         ViewGroup windowControls = termuxFloatView.findViewById(R.id.window_controls);
         windowControls.setVisibility(View.GONE);
+        termuxFloatView.stopVoiceInput();
         if (terminalView.isSelectingText()) {
             terminalView.stopTextSelectionMode();
         }

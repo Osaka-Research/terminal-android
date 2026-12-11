@@ -39,6 +39,16 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
         <Button
+            android:id="@+id/voice_button"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:background="@drawable/ic_voice_icon"
+            android:contentDescription="@string/voice_input"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="4dp" />
+        <Button
             android:id="@+id/new_tab_button"
             android:layout_width="22dp"
             android:layout_height="22dp"
@@ -46,7 +56,7 @@
             android:contentDescription="@string/new_tab"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="4dp"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
             android:layout_marginEnd="4dp" />
         <Button
             android:id="@+id/exit_button"

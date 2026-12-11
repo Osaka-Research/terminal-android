@@ -25,4 +25,8 @@
     <string name="copy_text">Copy</string>
     <string name="paste_text">Paste</string>
     <string name="cancel_selection">Done</string>
+    <string name="voice_input">Voice input</string>
+    <string name="voice_listening">Listening… say \"done\" to press Enter</string>
+    <string name="voice_not_available">Speech recognition not available on this device</string>
+    <string name="voice_permission_denied">Microphone permission is required for voice input</string>
 </resources>

@@ -41,6 +41,8 @@ public class TermuxFloatService extends Service {
 
     private static final String LOG_TAG = "TermuxFloatService";
 
+    public static final String ACTION_START_VOICE = "com.termux.window.ACTION_START_VOICE";
+
     @Override
     public IBinder onBind(Intent intent) {
         return null;
@@ -79,6 +81,10 @@ public class TermuxFloatService extends Service {
                     break;
                 case TERMUX_FLOAT_SERVICE.ACTION_HIDE:
                     setVisible(false);
+                    break;
+                case ACTION_START_VOICE:
+                    if (!mVisibleWindow) setVisible(true);
+                    if (mFloatingWindow != null) mFloatingWindow.startVoiceInput();
                     break;
                 default:
                     Logger.logError(LOG_TAG, "Invalid action: \"" + action + "\"");

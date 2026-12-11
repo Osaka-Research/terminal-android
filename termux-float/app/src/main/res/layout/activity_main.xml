@@ -39,6 +39,16 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
         <Button
+            android:id="@+id/macro_button"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:background="@drawable/ic_macro_icon"
+            android:contentDescription="@string/macro_button"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="4dp" />
+        <Button
             android:id="@+id/voice_button"
             android:layout_width="22dp"
             android:layout_height="22dp"
@@ -46,7 +56,7 @@
             android:contentDescription="@string/voice_input"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="4dp"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
             android:layout_marginEnd="4dp" />
         <Button
             android:id="@+id/new_tab_button"
@@ -124,6 +134,110 @@
             android:textColor="#FFCCCCCC"
             android:textSize="12sp" />
     </LinearLayout>
+
+    <HorizontalScrollView
+        android:id="@+id/macro_controls"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#ff222222"
+        android:scrollbars="none"
+        android:visibility="gone">
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp">
+            <TextView
+                android:id="@+id/macro_key_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tab_background_inactive"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:layout_marginEnd="4dp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="11sp" />
+            <EditText
+                android:id="@+id/macro_custom_input"
+                android:layout_width="64dp"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tab_background_inactive"
+                android:hint="@string/macro_custom_hint"
+                android:textColor="#FFFFFFFF"
+                android:textColorHint="#FF888888"
+                android:textSize="11sp"
+                android:singleLine="true"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:layout_marginEnd="4dp"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/macro_interval_minus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tab_background_inactive"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:text="-"
+                android:textColor="#FFFFFFFF"
+                android:textSize="11sp" />
+            <TextView
+                android:id="@+id/macro_interval_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="5dp"
+                android:paddingEnd="5dp"
+                android:textColor="#FFDDDDDD"
+                android:textSize="11sp" />
+            <TextView
+                android:id="@+id/macro_interval_plus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tab_background_inactive"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:layout_marginEnd="6dp"
+                android:text="+"
+                android:textColor="#FFFFFFFF"
+                android:textSize="11sp" />
+            <TextView
+                android:id="@+id/macro_toggle_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tab_background_active"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:layout_marginEnd="6dp"
+                android:text="@string/macro_start"
+                android:textColor="#FFFFFFFF"
+                android:textSize="11sp" />
+            <TextView
+                android:id="@+id/macro_hide_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="6dp"
+                android:paddingEnd="4dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:text="×"
+                android:textColor="#FFCCCCCC"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </HorizontalScrollView>
 
     <com.termux.view.TerminalView
         android:id="@+id/terminal_view"

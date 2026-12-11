@@ -29,4 +29,8 @@
     <string name="voice_listening">Listening… say \"done\" to press Enter</string>
     <string name="voice_not_available">Speech recognition not available on this device</string>
     <string name="voice_permission_denied">Microphone permission is required for voice input</string>
+    <string name="macro_button">Repeat key macro</string>
+    <string name="macro_start">Start</string>
+    <string name="macro_stop">Stop</string>
+    <string name="macro_custom_hint">key/text</string>
 </resources>

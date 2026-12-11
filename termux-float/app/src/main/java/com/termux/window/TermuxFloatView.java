@@ -51,10 +51,12 @@ public class TermuxFloatView extends LinearLayout {
     private TerminalView mTerminalView;
     ViewGroup mWindowControls;
     ViewGroup mSelectionControls;
+    View mMacroControls;
     private HorizontalScrollView mTabScrollView;
     private LinearLayout mTabContainer;
     FloatingBubbleManager mFloatingBubbleManager;
     private TermuxFloatVoiceController mVoiceController;
+    private TermuxFloatMacroController mMacroController;
 
     /**
      *  The {@link TerminalViewClient} interface implementation to allow for communication between
@@ -197,6 +199,15 @@ public class TermuxFloatView extends LinearLayout {
 
         Button minimizeButton = findViewById(R.id.minimize_button);
         minimizeButton.setOnClickListener(v -> mFloatingBubbleManager.toggleBubble());
+
+        mMacroControls = findViewById(R.id.macro_controls);
+        Button macroButton = findViewById(R.id.macro_button);
+        mMacroController = new TermuxFloatMacroController(mService, this, macroButton, mMacroControls);
+        macroButton.setOnClickListener(v -> {
+            if (mMacroController != null) {
+                mMacroController.toggleBar();
+            }
+        });
 
         Button voiceButton = findViewById(R.id.voice_button);
         mVoiceController = new TermuxFloatVoiceController(mService, this, voiceButton);
@@ -395,7 +406,10 @@ public class TermuxFloatView extends LinearLayout {
         if (isPointInsideView(mWindowControls, touchX, touchY)) {
             return true;
         }
-        return isPointInsideView(mSelectionControls, touchX, touchY);
+        if (isPointInsideView(mSelectionControls, touchX, touchY)) {
+            return true;
+        }
+        return isPointInsideView(mMacroControls, touchX, touchY);
     }
 
     private boolean isPointInsideView(View view, float touchX, float touchY) {
@@ -485,7 +499,17 @@ public class TermuxFloatView extends LinearLayout {
         }
     }
 
+    public void hideMacroBar() {
+        if (mMacroController != null) {
+            mMacroController.setBarVisible(false);
+        }
+    }
+
     public void closeFloatingWindow() {
+        if (mMacroController != null) {
+            mMacroController.cleanup();
+            mMacroController = null;
+        }
         if (mVoiceController != null) {
             mVoiceController.cleanup();
             mVoiceController = null;

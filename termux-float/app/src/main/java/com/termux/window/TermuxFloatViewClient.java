@@ -61,13 +61,17 @@ public class TermuxFloatViewClient extends TermuxTerminalViewClientBase {
 
     @Override
     public boolean onLongPress(MotionEvent event) {
-        mView.updateLongPressMode(true);
-        mView.getLocationOnScreen(mView.location);
-        mView.initialX = mView.location[0];
-        mView.initialY = mView.location[1];
-        mView.initialTouchX = event.getRawX();
-        mView.initialTouchY = event.getRawY();
-        return true;
+        if (mView.mFloatingBubbleManager != null && mView.mFloatingBubbleManager.isMinimized()) {
+            mView.updateLongPressMode(true);
+            mView.getLocationOnScreen(mView.location);
+            mView.initialX = mView.location[0];
+            mView.initialY = mView.location[1];
+            mView.initialTouchX = event.getRawX();
+            mView.initialTouchY = event.getRawY();
+            return true;
+        }
+        // Let TerminalView start normal text selection mode for copy/paste.
+        return false;
     }
 
     @Override
@@ -87,7 +91,7 @@ public class TermuxFloatViewClient extends TermuxTerminalViewClientBase {
 
     @Override
     public void copyModeChanged(boolean copyMode) {
-
+        mView.setSelectionMode(copyMode);
     }
 
     @Override
@@ -107,6 +111,8 @@ public class TermuxFloatViewClient extends TermuxTerminalViewClientBase {
                 if (mView.getService() != null) mView.getService().addNewSession();
             } else if (unicodeChar >= '1' && unicodeChar <= '9') {
                 if (mView.getService() != null) mView.getService().switchToSession(unicodeChar - '1');
+            } else if (unicodeChar == 'v'/* paste */) {
+                mTermuxFloatSessionClient.onPasteTextFromClipboard(session);
             } else if (unicodeChar == 'f'/* full screen */) {
                 // TODO: Toggle full screen.
             } else if (unicodeChar == 'k'/* keyboard */) {

@@ -8,7 +8,7 @@
 
 <resources>
     <string name="termux_float_app_name">&TERMUX_FLOAT_APP_NAME;</string>
-	<string name="initial_instruction_toast">Long press on window to move or resize\n\nDouble tap and drag finger up or down to change font size</string>
+	<string name="initial_instruction_toast">Long press text to select &amp; copy/paste\n\nLong press top bar to move or resize</string>
 	<string name="after_long_press">Drag to position and pinch to resize</string>
 
     <string name="draw_overlay_permission_explanation">This app requires permission to draw overlays.</string>
@@ -22,4 +22,7 @@
     <string name="close_tab">Close tab</string>
     <string name="minimize_window">Minimize window</string>
     <string name="exit_window">Exit window</string>
+    <string name="copy_text">Copy</string>
+    <string name="paste_text">Paste</string>
+    <string name="cancel_selection">Done</string>
 </resources>

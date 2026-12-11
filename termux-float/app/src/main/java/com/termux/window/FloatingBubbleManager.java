@@ -78,6 +78,9 @@ public class FloatingBubbleManager {
 
         ViewGroup windowControls = termuxFloatView.findViewById(R.id.window_controls);
         windowControls.setVisibility(View.GONE);
+        if (terminalView.isSelectingText()) {
+            terminalView.stopTextSelectionMode();
+        }
 
         getWindowManager().updateViewLayout(termuxFloatView, layoutParams);
         mIsMinimized = true;

@@ -50,6 +50,7 @@ public class TermuxFloatView extends LinearLayout {
 
     private TerminalView mTerminalView;
     ViewGroup mWindowControls;
+    ViewGroup mSelectionControls;
     private HorizontalScrollView mTabScrollView;
     private LinearLayout mTabContainer;
     FloatingBubbleManager mFloatingBubbleManager;
@@ -81,6 +82,8 @@ public class TermuxFloatView extends LinearLayout {
     int initialY;
     float initialTouchX;
     float initialTouchY;
+    private float lastTouchRawX;
+    private float lastTouchRawY;
 
     boolean isInLongPressState;
 
@@ -162,12 +165,47 @@ public class TermuxFloatView extends LinearLayout {
     private void initWindowControls() {
         mWindowControls = findViewById(R.id.window_controls);
         mWindowControls.setOnClickListener(v -> changeFocus(true));
+        mWindowControls.setOnLongClickListener(v -> {
+            startWindowMoveResizeFromView(v);
+            return true;
+        });
+
+        mSelectionControls = findViewById(R.id.selection_controls);
+        View copyButton = findViewById(R.id.copy_button);
+        copyButton.setOnClickListener(v -> {
+            String selectedText = mTerminalView != null ? mTerminalView.getSelectedText() : null;
+            if (selectedText != null && mTermuxFloatSessionClient != null && mService != null) {
+                mTermuxFloatSessionClient.onCopyTextToClipboard(mService.getCurrentSession(), selectedText);
+            }
+            if (mTerminalView != null) {
+                mTerminalView.stopTextSelectionMode();
+            }
+        });
+        View pasteButton = findViewById(R.id.paste_button);
+        pasteButton.setOnClickListener(v -> {
+            if (mTerminalView != null) {
+                mTerminalView.stopTextSelectionMode();
+            }
+            if (mTermuxFloatSessionClient != null && mService != null) {
+                mTermuxFloatSessionClient.onPasteTextFromClipboard(mService.getCurrentSession());
+            }
+        });
+        View cancelSelectionButton = findViewById(R.id.selection_cancel_button);
+        cancelSelectionButton.setOnClickListener(v -> {
+            if (mTerminalView != null) {
+                mTerminalView.stopTextSelectionMode();
+            }
+        });
 
         mTabScrollView = findViewById(R.id.tab_scroll_view);
         mTabContainer = findViewById(R.id.tab_container);
 
         Button minimizeButton = findViewById(R.id.minimize_button);
         minimizeButton.setOnClickListener(v -> mFloatingBubbleManager.toggleBubble());
+        minimizeButton.setOnLongClickListener(v -> {
+            startWindowMoveResizeFromView(v);
+            return true;
+        });
 
         Button newTabButton = findViewById(R.id.new_tab_button);
         newTabButton.setOnClickListener(v -> {
@@ -178,6 +216,21 @@ public class TermuxFloatView extends LinearLayout {
 
         Button exitButton = findViewById(R.id.exit_button);
         exitButton.setOnClickListener(v -> exit());
+    }
+
+    private void startWindowMoveResizeFromView(View v) {
+        updateLongPressMode(true);
+        getLocationOnScreen(location);
+        initialX = location[0];
+        initialY = location[1];
+        initialTouchX = lastTouchRawX;
+        initialTouchY = lastTouchRawY;
+    }
+
+    public void setSelectionMode(boolean selecting) {
+        if (mSelectionControls != null) {
+            mSelectionControls.setVisibility(selecting ? View.VISIBLE : View.GONE);
+        }
     }
 
     /** Rebuild the tab strip to reflect current sessions and active tab. */
@@ -323,6 +376,10 @@ public class TermuxFloatView extends LinearLayout {
         int y = location[1];
         float touchX = event.getRawX();
         float touchY = event.getRawY();
+        if (event.getAction() == MotionEvent.ACTION_DOWN) {
+            lastTouchRawX = touchX;
+            lastTouchRawY = touchY;
+        }
 
         if (didClickInsideWindowControls(touchX, touchY)) {
             // avoid unintended focus event if we are tapping on our window controls
@@ -339,7 +396,9 @@ public class TermuxFloatView extends LinearLayout {
             case MotionEvent.ACTION_UP:
                 if (clickedInside) {
                     changeFocus(true);
-                    showTouchKeyboard();
+                    if (mTerminalView == null || !mTerminalView.isSelectingText()) {
+                        showTouchKeyboard();
+                    }
                 }
                 break;
         }
@@ -347,15 +406,22 @@ public class TermuxFloatView extends LinearLayout {
     }
 
     private boolean didClickInsideWindowControls(float touchX, float touchY) {
-        if (mWindowControls.getVisibility() == View.GONE) {
+        if (isPointInsideView(mWindowControls, touchX, touchY)) {
+            return true;
+        }
+        return isPointInsideView(mSelectionControls, touchX, touchY);
+    }
+
+    private boolean isPointInsideView(View view, float touchX, float touchY) {
+        if (view == null || view.getVisibility() == View.GONE) {
             return false;
         }
-        mWindowControls.getLocationOnScreen(windowControlsLocation);
-        int controlsX = windowControlsLocation[0];
-        int controlsY = windowControlsLocation[1];
+        view.getLocationOnScreen(windowControlsLocation);
+        int viewX = windowControlsLocation[0];
+        int viewY = windowControlsLocation[1];
 
-        return (touchX >= controlsX && touchX <= controlsX + mWindowControls.getWidth()) &&
-                (touchY >= controlsY && touchY <= controlsY + mWindowControls.getHeight());
+        return (touchX >= viewX && touchX <= viewX + view.getWidth()) &&
+                (touchY >= viewY && touchY <= viewY + view.getHeight());
     }
 
     void showTouchKeyboard() {
